@@ -1,0 +1,421 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'ufifugjxch@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // 3. Entity Validators
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.rollNumber is string && data.rollNumber.size() <= 30 &&
+             data.academicYear is int && data.academicYear >= 1 && data.academicYear <= 3 &&
+             data.darkTheme is bool &&
+             data.nastaliqFont is bool &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500));
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+             data.itemType in ['MCQ', 'QUESTION', 'CHAPTER'] &&
+             data.titleUrdu is string && data.titleUrdu.size() >= 1 && data.titleUrdu.size() <= 500 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+             data.year is int && data.year >= 1 && data.year <= 3;
+    }
+
+    function isValidTestResult(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 150 &&
+             data.year is int && data.year >= 0 && data.year <= 3 &&
+             data.subjectId is string && data.subjectId.size() <= 128 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+             data.chapterTitle is string && data.chapterTitle.size() <= 150 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+             data.incorrectCount is int && data.incorrectCount >= 0 && data.incorrectCount <= data.totalQuestions &&
+             data.obtainedMarks is int && data.obtainedMarks >= 0 && data.obtainedMarks <= 100 &&
+             data.percentage is int && data.percentage >= 0 && data.percentage <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 14400 &&
+             data.wrongExplanations is list && data.wrongExplanations.size() <= 50 &&
+             (data.wrongExplanations.size() == 0 || data.wrongExplanations[0] is string);
+    }
+
+    function isValidSubject(data) {
+      return data.year is int && data.year >= 1 && data.year <= 3 &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 30 &&
+             data.titleUrdu is string && data.titleUrdu.size() >= 1 && data.titleUrdu.size() <= 150 &&
+             data.titleEnglish is string && data.titleEnglish.size() >= 1 && data.titleEnglish.size() <= 150 &&
+             data.descriptionUrdu is string && data.descriptionUrdu.size() >= 1 && data.descriptionUrdu.size() <= 1000 &&
+             data.bookSummaryUrdu is string && data.bookSummaryUrdu.size() <= 4000 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 100 &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 500));
+    }
+
+    function isValidChapter(data) {
+      return data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 128 &&
+             data.year is int && data.year >= 1 && data.year <= 3 &&
+             data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 100 &&
+             data.titleUrdu is string && data.titleUrdu.size() >= 1 && data.titleUrdu.size() <= 200 &&
+             data.titleEnglish is string && data.titleEnglish.size() >= 1 && data.titleEnglish.size() <= 200 &&
+             data.explanationUrdu is string && data.explanationUrdu.size() >= 1 && data.explanationUrdu.size() <= 12000 &&
+             data.definitionsUrdu is string && data.definitionsUrdu.size() <= 6000 &&
+             data.formulasText is string && data.formulasText.size() <= 4000 &&
+             data.numericalsText is string && data.numericalsText.size() <= 8000 &&
+             data.practicalDiagramType is string && data.practicalDiagramType.size() >= 1 && data.practicalDiagramType.size() <= 60 &&
+             data.practicalExplanationUrdu is string && data.practicalExplanationUrdu.size() <= 4000 &&
+             data.summaryUrdu is string && data.summaryUrdu.size() <= 4000 &&
+             data.notesUrdu is string && data.notesUrdu.size() <= 8000 &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 500));
+    }
+
+    function isValidQuestion(data) {
+      return data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 128 &&
+             data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 128 &&
+             data.year is int && data.year >= 1 && data.year <= 3 &&
+             data.questionType in ['SHORT', 'LONG', 'NUMERICAL'] &&
+             data.questionUrdu is string && data.questionUrdu.size() >= 1 && data.questionUrdu.size() <= 1500 &&
+             data.answerUrdu is string && data.answerUrdu.size() >= 1 && data.answerUrdu.size() <= 8000 &&
+             data.important is bool &&
+             data.frequentInPastPapers is bool &&
+             data.marks is int && data.marks >= 1 && data.marks <= 30 &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128;
+    }
+
+    function isValidMcq(data) {
+      return data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 128 &&
+             data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 128 &&
+             data.year is int && data.year >= 1 && data.year <= 3 &&
+             data.questionUrdu is string && data.questionUrdu.size() >= 1 && data.questionUrdu.size() <= 1000 &&
+             data.options is list && data.options.size() == 4 && data.options[0] is string &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             data.explanationUrdu is string && data.explanationUrdu.size() >= 1 && data.explanationUrdu.size() <= 2000 &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128;
+    }
+
+    function isValidPastPaper(data) {
+      return data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 128 &&
+             data.subjectNameUrdu is string && data.subjectNameUrdu.size() >= 1 && data.subjectNameUrdu.size() <= 150 &&
+             data.year is int && data.year >= 1 && data.year <= 3 &&
+             data.examYear is int && data.examYear >= 2000 && data.examYear <= 2035 &&
+             data.sessionUrdu is string && data.sessionUrdu.size() >= 1 && data.sessionUrdu.size() <= 40 &&
+             data.titleUrdu is string && data.titleUrdu.size() >= 1 && data.titleUrdu.size() <= 200 &&
+             data.questionsUrdu is string && data.questionsUrdu.size() >= 1 && data.questionsUrdu.size() <= 10000 &&
+             data.solutionsUrdu is string && data.solutionsUrdu.size() <= 12000 &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 500));
+    }
+
+    function isValidCustomTest(data) {
+      return data.year is int && data.year >= 1 && data.year <= 3 &&
+             data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 128 &&
+             data.subjectNameUrdu is string && data.subjectNameUrdu.size() >= 1 && data.subjectNameUrdu.size() <= 150 &&
+             data.titleUrdu is string && data.titleUrdu.size() >= 1 && data.titleUrdu.size() <= 200 &&
+             data.instructionsUrdu is string && data.instructionsUrdu.size() <= 2000 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+             data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 100 &&
+             data.mcqIds is list && data.mcqIds.size() <= 100 &&
+             (data.mcqIds.size() == 0 || data.mcqIds[0] is string) &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.titleUrdu is string && data.titleUrdu.size() >= 1 && data.titleUrdu.size() <= 200 &&
+             data.bodyUrdu is string && data.bodyUrdu.size() >= 1 && data.bodyUrdu.size() <= 3000 &&
+             data.yearFilter is int && data.yearFilter >= 0 && data.yearFilter <= 3 &&
+             data.priority in ['NORMAL', 'IMPORTANT'] &&
+             data.published is bool &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128;
+    }
+
+    function isValidAdmin(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128;
+    }
+
+    // 4. User-Scoped Private Collections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'rollNumber', 'academicYear', 'darkTheme', 'nastaliqFont', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'rollNumber', 'academicYear', 'photoUrl', 'darkTheme', 'nastaliqFont', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'rollNumber', 'academicYear', 'photoUrl', 'darkTheme', 'nastaliqFont', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'itemId', 'itemType', 'titleUrdu', 'subjectName', 'year', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemId', 'itemType', 'titleUrdu', 'subjectName', 'year', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBookmark(incoming());
+
+        allow update: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) &&
+                         isValidBookmark(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['titleUrdu', 'subjectName', 'year', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /test_results/{resultId} {
+        allow get: if isValidId(userId) && isValidId(resultId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(resultId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'testTitle', 'year', 'subjectId', 'subjectName', 'chapterTitle', 'totalQuestions', 'correctCount', 'incorrectCount', 'obtainedMarks', 'percentage', 'durationSeconds', 'wrongExplanations', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'testTitle', 'year', 'subjectId', 'subjectName', 'chapterTitle', 'totalQuestions', 'correctCount', 'incorrectCount', 'obtainedMarks', 'percentage', 'durationSeconds', 'wrongExplanations', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTestResult(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(resultId) && isOwner(userId);
+      }
+    }
+
+    // 5. Admin Registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(adminUid) && isBootstrappedAdmin() &&
+                       incoming().uid == adminUid &&
+                       incoming().addedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['uid', 'displayName', 'addedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'displayName', 'addedBy', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAdmin(incoming());
+      allow update: if isValidId(adminUid) && isBootstrappedAdmin() &&
+                       isValidAdmin(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().addedBy == existing().addedBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    // 6. Educational Catalog Collections (Admin Write, Authenticated Student Read of Published Content)
+    match /subjects/{subjectId} {
+      allow get: if isValidId(subjectId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(subjectId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['year', 'code', 'titleUrdu', 'titleEnglish', 'descriptionUrdu', 'bookSummaryUrdu', 'orderIndex', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['year', 'code', 'titleUrdu', 'titleEnglish', 'descriptionUrdu', 'bookSummaryUrdu', 'pdfUrl', 'orderIndex', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSubject(incoming());
+
+      allow update: if isValidId(subjectId) && isAdmin() &&
+                       isValidSubject(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['year', 'code', 'titleUrdu', 'titleEnglish', 'descriptionUrdu', 'bookSummaryUrdu', 'pdfUrl', 'orderIndex', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(subjectId) && isAdmin();
+    }
+
+    match /chapters/{chapterId} {
+      allow get: if isValidId(chapterId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(chapterId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['subjectId', 'year', 'chapterNumber', 'titleUrdu', 'titleEnglish', 'explanationUrdu', 'definitionsUrdu', 'formulasText', 'numericalsText', 'practicalDiagramType', 'practicalExplanationUrdu', 'summaryUrdu', 'notesUrdu', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['subjectId', 'year', 'chapterNumber', 'titleUrdu', 'titleEnglish', 'explanationUrdu', 'definitionsUrdu', 'formulasText', 'numericalsText', 'practicalDiagramType', 'practicalExplanationUrdu', 'summaryUrdu', 'notesUrdu', 'pdfUrl', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidChapter(incoming());
+
+      allow update: if isValidId(chapterId) && isAdmin() &&
+                       isValidChapter(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'year', 'chapterNumber', 'titleUrdu', 'titleEnglish', 'explanationUrdu', 'definitionsUrdu', 'formulasText', 'numericalsText', 'practicalDiagramType', 'practicalExplanationUrdu', 'summaryUrdu', 'notesUrdu', 'pdfUrl', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(chapterId) && isAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(questionId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['subjectId', 'chapterId', 'year', 'questionType', 'questionUrdu', 'answerUrdu', 'important', 'frequentInPastPapers', 'marks', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['subjectId', 'chapterId', 'year', 'questionType', 'questionUrdu', 'answerUrdu', 'important', 'frequentInPastPapers', 'marks', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidQuestion(incoming());
+
+      allow update: if isValidId(questionId) && isAdmin() &&
+                       isValidQuestion(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'chapterId', 'year', 'questionType', 'questionUrdu', 'answerUrdu', 'important', 'frequentInPastPapers', 'marks', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    match /mcqs/{mcqId} {
+      allow get: if isValidId(mcqId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(mcqId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['subjectId', 'chapterId', 'year', 'questionUrdu', 'options', 'correctIndex', 'explanationUrdu', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['subjectId', 'chapterId', 'year', 'questionUrdu', 'options', 'correctIndex', 'explanationUrdu', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidMcq(incoming());
+
+      allow update: if isValidId(mcqId) && isAdmin() &&
+                       isValidMcq(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'chapterId', 'year', 'questionUrdu', 'options', 'correctIndex', 'explanationUrdu', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(mcqId) && isAdmin();
+    }
+
+    match /past_papers/{paperId} {
+      allow get: if isValidId(paperId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(paperId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['subjectId', 'subjectNameUrdu', 'year', 'examYear', 'sessionUrdu', 'titleUrdu', 'questionsUrdu', 'solutionsUrdu', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['subjectId', 'subjectNameUrdu', 'year', 'examYear', 'sessionUrdu', 'titleUrdu', 'questionsUrdu', 'solutionsUrdu', 'pdfUrl', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPastPaper(incoming());
+
+      allow update: if isValidId(paperId) && isAdmin() &&
+                       isValidPastPaper(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'subjectNameUrdu', 'year', 'examYear', 'sessionUrdu', 'titleUrdu', 'questionsUrdu', 'solutionsUrdu', 'pdfUrl', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(paperId) && isAdmin();
+    }
+
+    match /custom_tests/{testId} {
+      allow get: if isValidId(testId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(testId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['year', 'subjectId', 'subjectNameUrdu', 'titleUrdu', 'instructionsUrdu', 'durationMinutes', 'questionCount', 'mcqIds', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['year', 'subjectId', 'subjectNameUrdu', 'titleUrdu', 'instructionsUrdu', 'durationMinutes', 'questionCount', 'mcqIds', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidCustomTest(incoming());
+
+      allow update: if isValidId(testId) && isAdmin() &&
+                       isValidCustomTest(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['year', 'subjectId', 'subjectNameUrdu', 'titleUrdu', 'instructionsUrdu', 'durationMinutes', 'questionCount', 'mcqIds', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(testId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(announcementId) && isAdmin() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['titleUrdu', 'bodyUrdu', 'yearFilter', 'priority', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleUrdu', 'bodyUrdu', 'yearFilter', 'priority', 'published', 'authorId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isValidId(announcementId) && isAdmin() &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleUrdu', 'bodyUrdu', 'yearFilter', 'priority', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+  }
+}

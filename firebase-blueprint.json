@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "DAE Electrical student profile and theme/font preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "fullName": { "type": "string", "description": "Student full name" },
+        "rollNumber": { "type": "string", "description": "College roll number" },
+        "academicYear": { "type": "integer", "description": "DAE Electrical year 1, 2, or 3" },
+        "photoUrl": { "type": "string", "description": "Optional Google profile photo URL" },
+        "darkTheme": { "type": "boolean", "description": "Dark mode preference" },
+        "nastaliqFont": { "type": "boolean", "description": "Nastaliq Urdu typography preference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "fullName", "rollNumber", "academicYear", "darkTheme", "nastaliqFont", "createdAt", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Student bookmarked MCQ, question, or chapter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["MCQ", "QUESTION", "CHAPTER"] },
+        "titleUrdu": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "year": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "itemType", "titleUrdu", "subjectName", "year", "createdAt", "updatedAt"]
+    },
+    "TestResultRecord": {
+      "title": "TestResultRecord",
+      "description": "Completed online test attempt and score breakdown",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "testTitle": { "type": "string" },
+        "year": { "type": "integer" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "chapterTitle": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "incorrectCount": { "type": "integer" },
+        "obtainedMarks": { "type": "integer" },
+        "percentage": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "wrongExplanations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "testTitle", "year", "subjectId", "subjectName", "chapterTitle", "totalQuestions", "correctCount", "incorrectCount", "obtainedMarks", "percentage", "durationSeconds", "wrongExplanations", "createdAt", "updatedAt"]
+    },
+    "SubjectDoc": {
+      "title": "SubjectDoc",
+      "description": "Official DAE Electrical subject/book entry",
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer" },
+        "code": { "type": "string" },
+        "titleUrdu": { "type": "string" },
+        "titleEnglish": { "type": "string" },
+        "descriptionUrdu": { "type": "string" },
+        "bookSummaryUrdu": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "code", "titleUrdu", "titleEnglish", "descriptionUrdu", "bookSummaryUrdu", "orderIndex", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "ChapterDoc": {
+      "title": "ChapterDoc",
+      "description": "Subject chapter with Urdu explanation, definitions, formulas, numericals, practicals, and notes",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "year": { "type": "integer" },
+        "chapterNumber": { "type": "integer" },
+        "titleUrdu": { "type": "string" },
+        "titleEnglish": { "type": "string" },
+        "explanationUrdu": { "type": "string" },
+        "definitionsUrdu": { "type": "string" },
+        "formulasText": { "type": "string" },
+        "numericalsText": { "type": "string" },
+        "practicalDiagramType": { "type": "string" },
+        "practicalExplanationUrdu": { "type": "string" },
+        "summaryUrdu": { "type": "string" },
+        "notesUrdu": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "year", "chapterNumber", "titleUrdu", "titleEnglish", "explanationUrdu", "definitionsUrdu", "formulasText", "numericalsText", "practicalDiagramType", "practicalExplanationUrdu", "summaryUrdu", "notesUrdu", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "QuestionDoc": {
+      "title": "QuestionDoc",
+      "description": "Important short, long, or numerical question with detailed Urdu answer",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "year": { "type": "integer" },
+        "questionType": { "type": "string", "enum": ["SHORT", "LONG", "NUMERICAL"] },
+        "questionUrdu": { "type": "string" },
+        "answerUrdu": { "type": "string" },
+        "important": { "type": "boolean" },
+        "frequentInPastPapers": { "type": "boolean" },
+        "marks": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "chapterId", "year", "questionType", "questionUrdu", "answerUrdu", "important", "frequentInPastPapers", "marks", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "McqDoc": {
+      "title": "McqDoc",
+      "description": "Urdu MCQ with 4 options, verified correct index, and Urdu explanation",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "year": { "type": "integer" },
+        "questionUrdu": { "type": "string" },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanationUrdu": { "type": "string" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "chapterId", "year", "questionUrdu", "options", "correctIndex", "explanationUrdu", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "PastPaperDoc": {
+      "title": "PastPaperDoc",
+      "description": "DAE Electrical past paper with Urdu questions, solutions, and optional PDF link",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "subjectNameUrdu": { "type": "string" },
+        "year": { "type": "integer" },
+        "examYear": { "type": "integer" },
+        "sessionUrdu": { "type": "string" },
+        "titleUrdu": { "type": "string" },
+        "questionsUrdu": { "type": "string" },
+        "solutionsUrdu": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "subjectNameUrdu", "year", "examYear", "sessionUrdu", "titleUrdu", "questionsUrdu", "solutionsUrdu", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "CustomTestDoc": {
+      "title": "CustomTestDoc",
+      "description": "Admin-published online practice test",
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer" },
+        "subjectId": { "type": "string" },
+        "subjectNameUrdu": { "type": "string" },
+        "titleUrdu": { "type": "string" },
+        "instructionsUrdu": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "questionCount": { "type": "integer" },
+        "mcqIds": { "type": "array" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "subjectId", "subjectNameUrdu", "titleUrdu", "instructionsUrdu", "durationMinutes", "questionCount", "mcqIds", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "AnnouncementDoc": {
+      "title": "AnnouncementDoc",
+      "description": "College notice or announcement in Urdu",
+      "type": "object",
+      "properties": {
+        "titleUrdu": { "type": "string" },
+        "bodyUrdu": { "type": "string" },
+        "yearFilter": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["NORMAL", "IMPORTANT"] },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleUrdu", "bodyUrdu", "yearFilter", "priority", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "AdminDoc": {
+      "title": "AdminDoc",
+      "description": "Authorized college administrator registry entry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "addedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "addedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and preferences"
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "Student personal bookmarked items"
+    },
+    "/users/{userId}/test_results/{resultId}": {
+      "schema": { "$ref": "#/entities/TestResultRecord" },
+      "description": "Student completed online test history"
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectDoc" },
+      "description": "DAE Electrical subjects and books"
+    },
+    "/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterDoc" },
+      "description": "Chapters with Urdu study material and practicals"
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionDoc" },
+      "description": "Short, long, and numerical questions with Urdu answers"
+    },
+    "/mcqs/{mcqId}": {
+      "schema": { "$ref": "#/entities/McqDoc" },
+      "description": "Urdu MCQ bank with explanations"
+    },
+    "/past_papers/{paperId}": {
+      "schema": { "$ref": "#/entities/PastPaperDoc" },
+      "description": "Past board papers with Urdu solutions"
+    },
+    "/custom_tests/{testId}": {
+      "schema": { "$ref": "#/entities/CustomTestDoc" },
+      "description": "Admin-published online tests"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/AnnouncementDoc" },
+      "description": "College announcements for students"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Authorized admin role documents"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">ہمالیا الیکٹریکل</string>
+    <string name="college_brand_en">HIMALAYA DEGREE COLLEGE</string>
+    <string name="portal_subtitle_en">STUDENTS PORTAL</string>
+    <string name="college_brand_ur">ہمالیا ڈگری کالج</string>
+    <string name="portal_subtitle_ur">ڈی اے ای الیکٹریکل اردو تعلیمی پورٹل</string>
+    <string name="nav_home">ہوم</string>
+    <string name="nav_books">کتابیں</string>
+    <string name="nav_questions">اہم سوالات</string>
+    <string name="nav_mcqs">کثیر الانتخابی سوالات</string>
+    <string name="nav_test">آن لائن ٹیسٹ</string>
+    <string name="nav_results">نتائج</string>
+    <string name="nav_papers">سابقہ پرچہ جات</string>
+    <string name="nav_profile">میری پروفائل</string>
+    <string name="nav_settings">ترتیبات</string>
+    <string name="nav_admin">ایڈمن پینل</string>
+    <string name="nav_offline">آف لائن مواد</string>
+    <string name="sign_in_google">گوگل اکاؤنٹ سے لاگ ان کریں</string>
+    <string name="sign_out">لاگ آؤٹ کریں</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "ہمالیا الیکٹریکل",
+  "description": "ہمالیا ڈگری کالج کے ڈی اے ای الیکٹریکل طلبہ کے لیے مکمل اردو تعلیمی پورٹل، کتب، نوٹس، ایم سی کیوز، آن لائن ٹیسٹ اور سابقہ پرچہ جات",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
